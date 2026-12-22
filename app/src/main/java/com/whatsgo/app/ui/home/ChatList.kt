@@ -77,6 +77,8 @@ import androidx.compose.ui.unit.sp
 import coil3.request.crossfade
 import com.whatsgo.app.ui.chat.StatusDot
 import com.whatsgo.app.ui.theme.extraColors
+import com.whatsgo.app.ui.theme.LocalAppCustomization
+import com.whatsgo.app.ui.theme.HomeListStyle
 
 @Composable
 fun ChatList(
@@ -92,6 +94,8 @@ fun ChatList(
     /** Above the first chat, and still shown when there are none. */
     header: (@Composable () -> Unit)? = null
 ) {
+    // "App customization" chooses between rounded cards and a plain list. Both keep the same keys.
+    val cards = LocalAppCustomization.current.homeListStyle == HomeListStyle.ROUNDED_CARDS
     Crossfade(loading, animationSpec = effectsSlow(), label = "chat-list-loading") { waiting ->
         if (waiting) {
             ChatListSkeleton()
@@ -111,25 +115,33 @@ fun ChatList(
             LazyColumn(
                 state = listState,
                 modifier = Modifier.fillMaxSize(),
-                contentPadding = PaddingValues(bottom = bottomPadding, top = 4.dp)
+                contentPadding = PaddingValues(
+                    bottom = bottomPadding,
+                    top = if (cards) 8.dp else 4.dp,
+                    start = if (cards) 12.dp else 0.dp,
+                    end = if (cards) 12.dp else 0.dp
+                )
             ) {
                 if (header != null) item(key = "list-header") { header() }
-                itemsIndexed(chats, key = { _, chat -> chat.id }) { index, chat ->
+                itemsIndexed(chats, key = { _, chat -> chat.id }, contentType = { _, _ -> if (cards) 1 else 0 }) { index, chat ->
                     Column(
-                        Modifier.animateItem(
-                            fadeInSpec = effectsDefault(),
-                            placementSpec = spatialDefault(),
-                            fadeOutSpec = effectsFast()
-                        )
+                        Modifier
+                            .animateItem(
+                                fadeInSpec = effectsDefault(),
+                                placementSpec = spatialDefault(),
+                                fadeOutSpec = effectsFast()
+                            )
+                            .padding(vertical = if (cards) 4.dp else 0.dp)
                     ) {
                         ChatRow(
                             chat = chat,
+                            card = cards,
                             selected = chat.id in selectedIds,
                             onClick = { onChatClick(chat) },
                             onLongClick = onChatLongClick?.let { lc -> { lc(chat) } },
                             onAvatarClick = onAvatarClick?.let { ac -> { ac(chat) } }
                         )
-                        if (index < chats.lastIndex) {
+                        if (!cards && index < chats.lastIndex) {
                             HorizontalDivider(
                                 modifier = Modifier.padding(start = 82.dp),
                                 color = MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.3f),
@@ -148,6 +160,8 @@ fun ChatList(
 fun ChatRow(
     chat: ChatItem,
     modifier: Modifier = Modifier,
+    /** Rounded card look from App customization; false draws a plain list row. */
+    card: Boolean = false,
     selected: Boolean = false,
     onClick: () -> Unit,
     onLongClick: (() -> Unit)? = null,
@@ -163,10 +177,11 @@ fun ChatRow(
         animationSpec = spatialFast(),
         label = "row-scale"
     )
-    // row container morphs: flat -> 20dp while pressed -> 28dp inset card when selected
+    // row container morphs: flat -> 20dp while pressed -> 24dp card when selected or in card mode
     val rowCorner by animateDpAsState(
         targetValue = when {
-            selected -> 28.dp
+            selected -> 24.dp
+            card -> 24.dp
             isPressed -> 20.dp
             else -> 0.dp
         },
@@ -174,12 +189,16 @@ fun ChatRow(
         label = "row-corner"
     )
     val rowInset by animateDpAsState(
-        targetValue = if (selected) 8.dp else 0.dp,
+        targetValue = if (selected && !card) 8.dp else 0.dp,
         animationSpec = spatialDefault(),
         label = "row-inset"
     )
     val rowBg by animateColorAsState(
-        targetValue = if (selected) cs.secondaryContainer else cs.secondaryContainer.copy(alpha = 0f),
+        targetValue = when {
+            selected -> cs.secondaryContainer
+            card -> cs.surfaceContainerLow
+            else -> cs.secondaryContainer.copy(alpha = 0f)
+        },
         animationSpec = effectsDefault(),
         label = "row-bg"
     )
@@ -218,7 +237,10 @@ fun ChatRow(
                 }
             )
             // inset eats into padding so content does not jump sideways
-            .padding(horizontal = (16.dp - rowInset).coerceAtLeast(0.dp), vertical = 12.dp),
+            .padding(
+                horizontal = if (card) 12.dp else (16.dp - rowInset).coerceAtLeast(0.dp),
+                vertical = if (card) 10.dp else 12.dp
+            ),
         verticalAlignment = Alignment.CenterVertically
     ) {
         Box(
