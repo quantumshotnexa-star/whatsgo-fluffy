@@ -1,0 +1,109 @@
+--- a/app/src/main/java/com/whatsgo/app/ui/chat/MessageList.kt
++++ b/app/src/main/java/com/whatsgo/app/ui/chat/MessageList.kt
+@@ -69,6 +69,8 @@
+ import androidx.compose.ui.unit.dp
+ import androidx.compose.ui.unit.sp
+ import com.whatsgo.app.ui.theme.Corner
++import com.whatsgo.app.ui.theme.outgoingColors
++import com.whatsgo.app.ui.theme.incomingColors
+ import com.whatsgo.app.ui.theme.effectsDefault
+ import com.whatsgo.app.ui.theme.extraColors
+ import com.whatsgo.app.ui.theme.spatialNoBounce
+@@ -518,7 +520,13 @@
+     channelPost: Boolean = false
+ ) {
+     val base = MaterialTheme.colorScheme
+-    val scheme = remember(base) {
++    // Stickers stay bare, so they keep white text. Other bubbles take their colours from the chosen
++    // bubble style, which in turn takes every colour from the one app-wide palette.
++    val stickerOnly = message.media?.type == MediaType.STICKER &&
++            !message.isDeleted && !message.showDeletedContent
++    val style = com.whatsgo.app.ui.theme.LocalAppCustomization.current.bubbleStyle
++    val pair = if (message.isMine) style.outgoingColors(base) else style.incomingColors(base)
++    val scheme = remember(base, pair, stickerOnly) {
+         // a vivid, light version of the accent: same hue, but bright enough to stand out on a dark bubble
+         fun light(c: Color): Color {
+             val hsv = FloatArray(3)
+@@ -526,18 +534,24 @@
+             // a grey accent (the Mono palette) has no hue: keep it grey
+             return if (hsv[1] < 0.12f) Color.hsv(0f, 0f, 0.92f) else Color.hsv(hsv[0], hsv[1].coerceIn(0.45f, 0.7f), 0.95f)
+         }
++        val content = if (stickerOnly) Color.White else pair.content
++        val darkContent = content.luminance() < 0.5f
+         base.copy(
+-            onSurface = Color.White, onSurfaceVariant = Color.White.copy(alpha = 0.72f),
+-            onPrimaryContainer = Color.White, onSecondaryContainer = Color.White,
+-            onTertiaryContainer = Color.White, onBackground = Color.White,
+-            primary = light(base.primary), secondary = light(base.secondary), tertiary = light(base.tertiary),
+-            onPrimary = Color(0xFF0B1F14), outline = Color.White.copy(alpha = 0.5f), outlineVariant = Color.White.copy(alpha = 0.25f)
++            onSurface = content, onSurfaceVariant = content.copy(alpha = 0.72f),
++            onPrimaryContainer = content, onSecondaryContainer = content,
++            onTertiaryContainer = content, onBackground = content,
++            primary = if (darkContent) base.primary else light(base.primary),
++            secondary = if (darkContent) base.secondary else light(base.secondary),
++            tertiary = if (darkContent) base.tertiary else light(base.tertiary),
++            onPrimary = if (darkContent) base.onPrimary else Color(0xFF0B1F14),
++            outline = content.copy(alpha = 0.5f), outlineVariant = content.copy(alpha = 0.25f)
+         )
+     }
+     MaterialTheme(colorScheme = scheme, typography = MaterialTheme.typography, shapes = MaterialTheme.shapes) {
+         MessageBubbleContent(
+             message, joinOlder, joinNewer, selected, showSenderName, selectionMode, onToggle, onLongClick,
+-            onMediaClick, onStickerSound, onQuoteClick, channelPost
++            onMediaClick, onStickerSound, onQuoteClick, channelPost,
++            bubbleContainer = if (stickerOnly) null else pair.container
+         )
+     }
+ }
+@@ -556,7 +570,9 @@
+     onStickerSound: (ChatMessage) -> Unit = {},
+     onQuoteClick: (String) -> Unit = {},
+     /** A channel post fills the width of the chat and has evenly rounded corners. */
+-    channelPost: Boolean = false
++    channelPost: Boolean = false,
++    /** Fill for the bubble from the chosen style; null keeps the sticker colours. */
++    bubbleContainer: Color? = null
+ ) {
+     val isMine = message.isMine
+     val viewOnceSendAction = isMine && message.viewOnce && !message.isDeleted &&
+@@ -594,7 +610,8 @@
+     }
+     val container by animateColorAsState(
+         when {
+-            selected -> whiteTextBackground(cs.tertiaryContainer, cs.tertiary, 0.6f, 0.45f)
++            selected -> cs.tertiaryContainer
++            bubbleContainer != null -> bubbleContainer
+             isMine -> whiteTextBackground(cs.primaryContainer, cs.primary, 0.72f, 0.42f)
+             else -> whiteTextBackground(cs.surfaceContainerHigh, cs.primary, 0.22f, 0.30f)
+         },
+@@ -666,8 +683,8 @@
+         Surface(
+             shape = bubbleShape,
+             color = container,
+-            // the bubble's own colour is not one of the theme's, so say outright that what is on it is white
+-            contentColor = Color.White,
++            // the bubble scheme already carries the matching content colour for this style
++            contentColor = cs.onSurface,
+             tonalElevation = if (isMine) 0.dp else 1.dp,
+             modifier = Modifier
+                 .graphicsLayer { scaleX = selScale; scaleY = selScale }
+@@ -875,7 +892,7 @@
+                 } else if (message.text.isNotEmpty()) {
+                     MessageTextWithFooter(
+                         text = message.text,
+-                        color = Color.White,
++                        color = LocalContentColor.current,
+                         onLongClick = onLongClick,
+                         // in a bubble whose width is set by its media or quote, the time goes in the
+                         // bubble's corner, as in WhatsApp, not just after a short caption
+@@ -1199,7 +1216,9 @@
+ ) {
+     val busy = isMine && (sendStatus == MessageStatus.SENDING || sendStatus == MessageStatus.FAILED)
+     val cs = MaterialTheme.colorScheme
+-    val contentColor = Color.White
++    // Media inside a bubble follows the bubble's content colour, so voice notes, audio and
++    // documents stay legible on the pastel bubble styles as well as the dark ones.
++    val contentColor = LocalContentColor.current
+ 
+     when (media.type) {
+         MediaType.IMAGE, MediaType.VIDEO -> {
