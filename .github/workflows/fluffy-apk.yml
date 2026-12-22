@@ -1,0 +1,107 @@
+name: Fluffy APK
+
+# Builds a debug APK on every push to main (and by hand), then publishes it to the
+# "fluffy-latest" GitHub Release. Direct phone link:
+# https://github.com/quantumshotnexa-star/whatsgo-fluffy/releases/latest/download/WhatsGo-Fluffy.apk
+on:
+  workflow_dispatch:
+  push:
+    branches: [main]
+
+permissions:
+  contents: read
+
+concurrency:
+  group: fluffy-apk
+  cancel-in-progress: true
+
+jobs:
+  apk:
+    name: Build debug APK and publish
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    permissions:
+      contents: write
+    steps:
+      - name: Check out source
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+        with:
+          persist-credentials: false
+
+      - name: Set up Java
+        uses: actions/setup-java@d1374f8ac74474200d16ef8ecee22c7ae7a51880 # v6
+        with:
+          distribution: temurin
+          java-version: '17'
+
+      - name: Set up Go
+        uses: actions/setup-go@d8cbb8045d7f43706b9177cceb36c1f91a6644d5 # v7
+        with:
+          go-version-file: go/go.mod
+          cache-dependency-path: go/go.sum
+
+      - name: Set up Android SDK and NDK
+        uses: android-actions/setup-android@be39fa834029ff78f1a44aa3bb0819b8fc2bd8fd # v4
+        with:
+          packages: 'ndk;30.0.16248370'
+
+      - name: Install gomobile
+        run: |
+          go install golang.org/x/mobile/cmd/gomobile@v0.0.0-20261011034528-197770444867
+          go_bin="$(go env GOPATH)/bin"
+          echo "$go_bin" >> "$GITHUB_PATH"
+          echo "ANDROID_NDK_HOME=$ANDROID_HOME/ndk/30.0.16248370" >> "$GITHUB_ENV"
+          export PATH="$go_bin:$PATH"
+          export ANDROID_NDK_HOME="$ANDROID_HOME/ndk/30.0.16248370"
+          GOTOOLCHAIN=local gomobile init
+
+      - name: Check out the calls library
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+        with:
+          repository: adithyanlabs/meowcaller
+          ref: whatsgo
+          path: meowcaller
+          persist-credentials: false
+
+      - name: Build Go package and Android library
+        working-directory: go
+        env:
+          MEOWCALLER_DIR: ${{ github.workspace }}/meowcaller
+        run: |
+          GOTOOLCHAIN=local go build ./...
+          GOTOOLCHAIN=local ../tools/build_engine.sh \
+            -v \
+            -target=android/arm,android/arm64 \
+            -androidapi 24 \
+            -o ../app/libs/engine.aar
+
+      - name: Set up Gradle
+        uses: gradle/actions/setup-gradle@7ca78c16c887dc6c5f36fd6d0cb0f5c23d940e69 # v6
+
+      - name: Build debug APK
+        run: ./gradlew --no-daemon --no-configuration-cache assembleDebug
+
+      - name: Collect APKs
+        run: |
+          set -euo pipefail
+          cp app/build/outputs/apk/debug/app-arm64-v8a-debug.apk "$RUNNER_TEMP/WhatsGo-Fluffy.apk"
+          cp app/build/outputs/apk/debug/app-armeabi-v7a-debug.apk "$RUNNER_TEMP/WhatsGo-Fluffy_armv7.apk"
+          (cd "$RUNNER_TEMP" && sha256sum WhatsGo-Fluffy.apk WhatsGo-Fluffy_armv7.apk > SHA256SUMS)
+
+      - name: Publish the release
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          tag="fluffy-latest"
+          if gh release view "$tag" >/dev/null 2>&1; then
+            gh release upload "$tag" \
+              "$RUNNER_TEMP/WhatsGo-Fluffy.apk" "$RUNNER_TEMP/WhatsGo-Fluffy_armv7.apk" "$RUNNER_TEMP/SHA256SUMS" --clobber
+          else
+            gh release create "$tag" \
+              "$RUNNER_TEMP/WhatsGo-Fluffy.apk" "$RUNNER_TEMP/WhatsGo-Fluffy_armv7.apk" "$RUNNER_TEMP/SHA256SUMS" \
+              --target "$GITHUB_SHA" \
+              --title "WhatsGo Fluffy (latest test build)" \
+              --notes "Debug build of the FluffyChat-style Material You redesign. Arm64 phones: download WhatsGo-Fluffy.apk. Older 32-bit phones: download WhatsGo-Fluffy_armv7.apk."
+          fi
+          gh release edit "$tag" --latest

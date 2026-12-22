@@ -1,0 +1,26 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- App customization -->
+    <string name="customization_title">App customization</string>
+    <string name="customization_subtitle">Chat list, photos, message box and bubbles</string>
+    <string name="custom_palette_note">All options use the same app palette. Change the palette in Appearance.</string>
+    <string name="custom_home_section">Home screen</string>
+    <string name="custom_chat_section">Chat screen</string>
+    <string name="custom_chat_list_look">Chat list look</string>
+    <string name="custom_list_cards">Rounded cards</string>
+    <string name="custom_list_plain">Plain list</string>
+    <string name="custom_input_bar_colour">Message box colour</string>
+    <string name="custom_tone_surface">Surface</string>
+    <string name="custom_tone_primary">Primary</string>
+    <string name="custom_tone_secondary">Secondary</string>
+    <string name="custom_tone_tertiary">Tertiary</string>
+    <string name="custom_bubble_style">Bubble style</string>
+    <string name="custom_bubble_fluffy">Fluffy</string>
+    <string name="custom_bubble_fluffy_desc">Soft primary bubble for you, neutral for others</string>
+    <string name="custom_bubble_classic">Classic</string>
+    <string name="custom_bubble_classic_desc">Strong primary bubble for you, lifted neutral for others</string>
+    <string name="custom_bubble_tinted">Tinted</string>
+    <string name="custom_bubble_tinted_desc">Secondary tint for both sides</string>
+    <string name="custom_bubble_warm">Warm</string>
+    <string name="custom_bubble_warm_desc">Tertiary tint for both sides</string>
+</resources>
