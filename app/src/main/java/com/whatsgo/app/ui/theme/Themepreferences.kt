@@ -19,7 +19,7 @@ enum class DarkModeOption { SYSTEM, LIGHT, DARK }
 enum class AvatarStyle { CIRCLE, SQUIRCLE, COOKIE, CLOVER }
 
 data class ThemeSettings(
-    val dynamicColorEnabled: Boolean = false,
+    val dynamicColorEnabled: Boolean = true,
     val darkModeOption: DarkModeOption = DarkModeOption.SYSTEM,
     val palette: ColorPalette = ColorPalette.WHATSGO,
     /** The colour picked for [ColorPalette.CUSTOM], as ARGB. */
@@ -39,6 +39,10 @@ data class ThemeSettings(
     val homeTitleAccountName: Boolean = false,
     val homeHideNewChat: Boolean = false,
     val avatarStyle: AvatarStyle = AvatarStyle.CIRCLE,
+    /** Look of the chat list and chat screen, chosen in App customization. */
+    val homeListStyle: HomeListStyle = HomeListStyle.ROUNDED_CARDS,
+    val bubbleStyle: ChatBubbleStyle = ChatBubbleStyle.FLUFFY,
+    val inputBarTone: ChatInputTone = ChatInputTone.SURFACE,
     /** Archived chats open from a row above the list instead of the title bar's icon. */
     val homeArchivedInList: Boolean = false,
     /** Chats with their own wallpaper, by chat JID. Others use [wallpaperUri]. */
@@ -63,6 +67,9 @@ private val KEY_HOME_WALLPAPER_DIM = floatPreferencesKey("home_wallpaper_dim")
 private val KEY_HOME_WALLPAPER_ALL_TABS = booleanPreferencesKey("home_wallpaper_all_tabs")
 private val KEY_HOME_HIDE_NEW_CHAT = booleanPreferencesKey("home_hide_new_chat")
 private val KEY_AVATAR_STYLE = stringPreferencesKey("avatar_style")
+private val KEY_HOME_LIST_STYLE = stringPreferencesKey("home_list_style")
+private val KEY_BUBBLE_STYLE = stringPreferencesKey("chat_bubble_style")
+private val KEY_INPUT_TONE = stringPreferencesKey("chat_input_tone")
 private val KEY_HOME_ARCHIVED_IN_LIST = booleanPreferencesKey("home_archived_in_list")
 private val KEY_HOME_TITLE_ACCOUNT_NAME = booleanPreferencesKey("home_title_account_name")
 private val KEY_PATTERN_ENABLED = booleanPreferencesKey("chat_pattern_enabled")
@@ -91,7 +98,7 @@ class ThemePreferences(private val context: Context) {
 
     val settingsFlow: Flow<ThemeSettings> = ds.data.map { prefs ->
         ThemeSettings(
-            dynamicColorEnabled = prefs[KEY_DYNAMIC_COLOR] ?: false,
+            dynamicColorEnabled = prefs[KEY_DYNAMIC_COLOR] ?: true,
             darkModeOption = prefs[KEY_DARK_MODE]?.let { prefValue ->
                 runCatching { DarkModeOption.valueOf(prefValue.uppercase()) }.getOrNull()
             } ?: DarkModeOption.SYSTEM,
@@ -107,6 +114,9 @@ class ThemePreferences(private val context: Context) {
             homeTitleAccountName = prefs[KEY_HOME_TITLE_ACCOUNT_NAME] ?: false,
             homeHideNewChat = prefs[KEY_HOME_HIDE_NEW_CHAT] ?: false,
             avatarStyle = AvatarStyle.entries.firstOrNull { it.name == prefs[KEY_AVATAR_STYLE] } ?: AvatarStyle.CIRCLE,
+            homeListStyle = HomeListStyle.entries.firstOrNull { it.name == prefs[KEY_HOME_LIST_STYLE] } ?: HomeListStyle.ROUNDED_CARDS,
+            bubbleStyle = ChatBubbleStyle.entries.firstOrNull { it.name == prefs[KEY_BUBBLE_STYLE] } ?: ChatBubbleStyle.FLUFFY,
+            inputBarTone = ChatInputTone.entries.firstOrNull { it.name == prefs[KEY_INPUT_TONE] } ?: ChatInputTone.SURFACE,
             homeArchivedInList = prefs[KEY_HOME_ARCHIVED_IN_LIST] ?: false,
             chatWallpapers = prefs.chatWallpapers(),
             chatPattern = ChatPattern(
@@ -180,6 +190,18 @@ class ThemePreferences(private val context: Context) {
 
     suspend fun setAvatarStyle(style: AvatarStyle) {
         ds.edit { it[KEY_AVATAR_STYLE] = style.name }
+    }
+
+    suspend fun setHomeListStyle(style: HomeListStyle) {
+        ds.edit { it[KEY_HOME_LIST_STYLE] = style.name }
+    }
+
+    suspend fun setBubbleStyle(style: ChatBubbleStyle) {
+        ds.edit { it[KEY_BUBBLE_STYLE] = style.name }
+    }
+
+    suspend fun setInputBarTone(tone: ChatInputTone) {
+        ds.edit { it[KEY_INPUT_TONE] = tone.name }
     }
 
     suspend fun setHomeArchivedInList(enabled: Boolean) {

@@ -115,10 +115,10 @@ val MaterialTheme.extraColors: ExtraColors
     @Composable get() = LocalExtraColors.current
 
 private val ExpressiveShapes = Shapes(
-    extraSmall = RoundedCornerShape(4.dp),
-    small = RoundedCornerShape(8.dp),
-    medium = RoundedCornerShape(12.dp),
-    large = RoundedCornerShape(20.dp),
+    extraSmall = RoundedCornerShape(8.dp),
+    small = RoundedCornerShape(12.dp),
+    medium = RoundedCornerShape(16.dp),
+    large = RoundedCornerShape(22.dp),
     extraLarge = RoundedCornerShape(28.dp)
 )
 
@@ -177,12 +177,21 @@ fun ChatAppTheme(
         typography = typography,
         shapes = ExpressiveShapes
     ) {
+        // Every accent follows the one app-wide palette, so no screen hardcodes its own colours.
         val extraColors = ExtraColors(
-            readTick = Color(0xFF34B7F1),
-            online = Color(0xFF4CAF50),
-            playedReceipt = if (darkTheme) Color(0xFF68CBF5) else Color(0xFF006B96)
+            readTick = colors.primary,
+            online = colors.primary,
+            playedReceipt = colors.primary
         )
-        CompositionLocalProvider(LocalExtraColors provides extraColors) {
+        val customization = AppCustomization(
+            homeListStyle = settings.homeListStyle,
+            bubbleStyle = settings.bubbleStyle,
+            inputBarTone = settings.inputBarTone
+        )
+        CompositionLocalProvider(
+            LocalExtraColors provides extraColors,
+            LocalAppCustomization provides customization
+        ) {
             content()
         }
     }

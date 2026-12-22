@@ -71,6 +71,18 @@ class ThemeViewModel(private val prefs: ThemePreferences) : ViewModel() {
         viewModelScope.launch { prefs.setAvatarStyle(style) }
     }
 
+    fun setHomeListStyle(style: HomeListStyle) {
+        viewModelScope.launch { prefs.setHomeListStyle(style) }
+    }
+
+    fun setBubbleStyle(style: ChatBubbleStyle) {
+        viewModelScope.launch { prefs.setBubbleStyle(style) }
+    }
+
+    fun setInputBarTone(tone: ChatInputTone) {
+        viewModelScope.launch { prefs.setInputBarTone(tone) }
+    }
+
     fun setHomeArchivedInList(enabled: Boolean) {
         viewModelScope.launch { prefs.setHomeArchivedInList(enabled) }
     }

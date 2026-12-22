@@ -68,7 +68,7 @@ fun FloatingBottomNav(
         tonalElevation = 6.dp
     ) {
         Box(Modifier.padding(8.dp)) {
-            val indicator = cs.primary
+            val indicator = cs.secondaryContainer
             Box(
                 Modifier.matchParentSize().drawBehind {
                     val width = NavItemWidth.toPx()
@@ -85,7 +85,7 @@ fun FloatingBottomNav(
                 BottomDest.entries.forEach { dest ->
                     val isSelected = dest == selected
                     val contentColor by animateColorAsState(
-                        targetValue = if (isSelected) cs.onPrimary else cs.onSurfaceVariant,
+                        targetValue = if (isSelected) cs.onSecondaryContainer else cs.onSurfaceVariant,
                         animationSpec = effectsDefault(), label = "pill-content"
                     )
                     val iconScale by animateFloatAsState(
