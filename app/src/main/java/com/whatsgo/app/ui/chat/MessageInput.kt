@@ -18,6 +18,7 @@ import com.whatsgo.app.ui.theme.effectsDefault
 import com.whatsgo.app.ui.theme.effectsFast
 import com.whatsgo.app.ui.theme.spatialDefault
 import com.whatsgo.app.ui.theme.spatialFast
+import com.whatsgo.app.ui.theme.colors
 import androidx.compose.animation.core.animateFloat
 import androidx.compose.animation.core.infiniteRepeatable
 import androidx.compose.animation.core.rememberInfiniteTransition
@@ -110,6 +111,8 @@ fun MessageInput(
 ) {
     val text = draft.text
     val isSendActive = text.isNotBlank()
+    val customization = com.whatsgo.app.ui.theme.LocalAppCustomization.current
+    val inputTone = customization.inputBarTone.colors(MaterialTheme.colorScheme)
     val context = LocalContext.current
     val viewOnceHint = stringResource(R.string.attachment_view_once_text_compatibility)
     var viewOnce by rememberSaveable { mutableStateOf(false) }
@@ -368,8 +371,8 @@ fun MessageInput(
                     .weight(1f)
                     .heightIn(min = 48.dp),
                 shape = MaterialTheme.shapes.extraLarge,
-                color = if (viewOnce && isSendActive && !isEditing) cs.secondaryContainer else cs.surfaceContainerHigh,
-                contentColor = if (viewOnce && isSendActive && !isEditing) cs.onSecondaryContainer else cs.onSurface
+                color = if (viewOnce && isSendActive && !isEditing) cs.secondaryContainer else inputTone.container,
+                contentColor = if (viewOnce && isSendActive && !isEditing) cs.onSecondaryContainer else inputTone.content
             ) {
                 AnimatedContent(
                     targetState = isRecording,
@@ -507,7 +510,7 @@ fun MessageInput(
                                     ) {
                                         if (text.isEmpty()) Text(
                                             stringResource(R.string.ui_message),
-                                            color = cs.onSurfaceVariant,
+                                            color = LocalContentColor.current.copy(alpha = 0.64f),
                                             style = MaterialTheme.typography.bodyLarge,
                                             maxLines = 1,
                                             overflow = TextOverflow.Ellipsis
