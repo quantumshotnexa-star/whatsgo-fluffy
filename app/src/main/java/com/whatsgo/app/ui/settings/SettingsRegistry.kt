@@ -30,6 +30,10 @@ object SettingsRegistry {
             subtitle = R.string.ui_theme_colors_and_display, icon = Icons.Filled.Palette
         ),
         SettingsCategory(
+            id = "customization", title = R.string.customization_title,
+            subtitle = R.string.customization_subtitle, icon = Icons.Filled.Tune
+        ),
+        SettingsCategory(
             id = "updates", title = R.string.ui_updates,
             subtitle = R.string.ui_app_updates_and_release_channels, icon = Icons.Filled.SystemUpdate
         ),

@@ -49,6 +49,12 @@ fun SettingsCategoryContent(
         return
     }
 
+    // App customization: chat list look, photo shape, message box colour and bubble style.
+    if (categoryId == "customization") {
+        AppCustomizationContent()
+        return
+    }
+
     val settings = SettingsRegistry.settingsFor(categoryId)
     val toggles by viewModel.toggles.collectAsStateWithLifecycle()
     val selects by viewModel.selects.collectAsStateWithLifecycle()
